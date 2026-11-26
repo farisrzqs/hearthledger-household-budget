@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hearthledger — Household Budget</title>
+<meta name="description" content="Hearthledger is a household budget site that runs in your browser: income, spending, category budgets, savings goals, bills and reports, stored on your device.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231E5B4A'/%3E%3Cpath d='M9 23V9h3v5h8V9h3v14h-3v-6h-8v6z' fill='%23FAF6EF'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/" aria-label="Hearthledger home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="7" fill="currentColor" opacity="0.14"/><path d="M9 23V9h3v5h8V9h3v14h-3v-6h-8v6z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-text">Hearthledger<small>Household budget</small></span>
+    </a>
+    <nav class="side-nav" id="sideNav" aria-label="Main"></nav>
+    <div class="side-foot">
+      <p class="side-note">Your money stays on this device. Nothing is uploaded anywhere.</p>
+      <button class="btn btn-primary btn-block" id="quickAddBtn" type="button">+ Add transaction</button>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <a class="brand brand-compact" href="#/" aria-label="Hearthledger home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="7" fill="currentColor" opacity="0.14"/><path d="M9 23V9h3v5h8V9h3v14h-3v-6h-8v6z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">Hearthledger</span>
+      </a>
+      <div class="month-switch" role="group" aria-label="Choose month">
+        <button class="icon-btn" id="monthPrev" type="button" aria-label="Previous month"></button>
+        <span class="month-label" id="monthLabel">—</span>
+        <button class="icon-btn" id="monthNext" type="button" aria-label="Next month"></button>
+      </div>
+      <button class="btn btn-primary btn-compact" id="quickAddBtnTop" type="button">+ Add</button>
+    </header>
+    <main class="view" id="view" tabindex="-1"></main>
+    <footer class="foot">
+      <p>Hearthledger · A household budget that lives in your browser · Data is stored only on this device</p>
+    </footer>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabBar" aria-label="Main"></nav>
+<div class="modal-root" id="modalRoot"></div>
+<div class="toast-root" id="toastRoot" aria-live="polite"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
