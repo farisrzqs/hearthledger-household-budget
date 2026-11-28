@@ -53,6 +53,38 @@ export function monthlyBars(months, currency) {
     + `<line x1="${padLeft}" y1="${base}" x2="${width - padLeft}" y2="${base}" stroke="#D8CDB6" stroke-width="1"/>${bars}</svg>`;
 }
 
+export function cashflowChart(months, currency) {
+  // months: [{ key, income, spending, net, running }] — net bars (green
+  // above zero, red below) with the running balance as a line on top.
+  const width = 640;
+  const height = 240;
+  const padLeft = 8;
+  const padBottom = 26;
+  const padTop = 16;
+  const chartH = height - padBottom - padTop;
+  const values = months.flatMap((m) => [m.net, m.running]);
+  const max = Math.max(1, ...values);
+  const min = Math.min(0, ...values);
+  const range = max - min || 1;
+  const y = (v) => padTop + ((max - v) / range) * chartH;
+  const zeroY = y(0);
+  const groupW = (width - padLeft * 2) / months.length;
+  const barW = Math.min(34, groupW / 2.2);
+  const bars = months.map((m, i) => {
+    const gx = padLeft + i * groupW + groupW / 2;
+    const top = Math.min(y(m.net), zeroY);
+    const h = Math.max(2, Math.abs(y(m.net) - zeroY));
+    const fill = m.net >= 0 ? '#1E7A4C' : '#B3261E';
+    return `<rect x="${gx - barW / 2}" y="${top}" width="${barW}" height="${h}" rx="3" fill="${fill}"><title>${monthShort(m.key)} net ${fmtMoneyShort(m.net, currency)}</title></rect>`
+      + `<text x="${gx}" y="${height - 8}" text-anchor="middle" class="chart-axis">${monthShort(m.key)}</text>`;
+  }).join('');
+  const points = months.map((m, i) => `${padLeft + i * groupW + groupW / 2},${y(m.running)}`).join(' ');
+  const dots = months.map((m, i) => `<circle cx="${padLeft + i * groupW + groupW / 2}" cy="${y(m.running)}" r="3.5" fill="#B45309"><title>${monthShort(m.key)} balance ${fmtMoneyShort(m.running, currency)}</title></circle>`).join('');
+  return `<svg viewBox="0 0 ${width} ${height}" class="chart-wide" role="img" aria-label="Monthly net cashflow and running balance">`
+    + `<line x1="${padLeft}" y1="${zeroY}" x2="${width - padLeft}" y2="${zeroY}" stroke="#D8CDB6" stroke-width="1"/>${bars}`
+    + `<polyline points="${points}" fill="none" stroke="#B45309" stroke-width="2.5" stroke-linejoin="round"/>${dots}</svg>`;
+}
+
 export function progressRing(percent, { size = 84, stroke = 9, color = '#1E5B4A' } = {}) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;

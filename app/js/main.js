@@ -3,7 +3,7 @@
 
 import { addMonths, monthKeyOf, monthLabel, todayStr } from './format.js';
 import { icon } from './icons.js';
-import { getState, loadState } from './store.js';
+import { billReminderCount, getState, loadState, setTheme } from './store.js';
 import { closeModal } from './ui.js';
 import { bindDashboard, renderDashboard } from './views-dashboard.js';
 import { bindTransactions, openTxForm, renderTransactions } from './views-transactions.js';
@@ -34,12 +34,23 @@ function currentRoute() {
   return ROUTES.find((r) => r.hash === hash) ?? ROUTES[0];
 }
 
+function applyTheme() {
+  const theme = getState().theme ?? 'system';
+  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  const btn = document.getElementById('themeBtn');
+  if (btn) btn.innerHTML = icon(dark ? 'sun' : 'moon', 19);
+}
+
 function renderNav() {
   const active = currentRoute().hash;
+  const reminders = billReminderCount();
+  const badge = (r) => (r.hash === '#/bills' && reminders ? `<span class="nav-badge" aria-label="${reminders} bills need attention">${reminders}</span>` : '');
   const side = document.getElementById('sideNav');
-  side.innerHTML = ROUTES.map((r) => `<a class="side-link${r.hash === active ? ' on' : ''}" href="${r.hash}" ${r.hash === active ? 'aria-current="page"' : ''}>${icon(r.icon, 19)}<span>${r.label}</span></a>`).join('');
+  side.innerHTML = ROUTES.map((r) => `<a class="side-link${r.hash === active ? ' on' : ''}" href="${r.hash}" ${r.hash === active ? 'aria-current="page"' : ''}>${icon(r.icon, 19)}<span>${r.label}</span>${badge(r)}</a>`).join('');
   const tab = document.getElementById('tabBar');
-  tab.innerHTML = ROUTES.map((r) => `<a class="tab-link${r.hash === active ? ' on' : ''}" href="${r.hash}" ${r.hash === active ? 'aria-current="page"' : ''}>${icon(r.icon, 21)}<span>${r.label}</span></a>`).join('');
+  tab.innerHTML = ROUTES.map((r) => `<a class="tab-link${r.hash === active ? ' on' : ''}" href="${r.hash}" ${r.hash === active ? 'aria-current="page"' : ''}>${icon(r.icon, 21)}<span>${r.label}</span>${badge(r)}</a>`).join('');
 }
 
 function render({ keepFocus = false } = {}) {
@@ -48,6 +59,7 @@ function render({ keepFocus = false } = {}) {
     monthKey,
     currency: getState().currency,
     rerender: () => render(),
+    applyTheme,
     openTxForm: (existing) => openTxForm(ctx, existing),
   };
   monthLabelEl.textContent = monthLabel(monthKey);
@@ -123,6 +135,13 @@ const openQuickAdd = () => {
 document.getElementById('quickAddBtn').addEventListener('click', openQuickAdd);
 document.getElementById('quickAddBtnTop').addEventListener('click', openQuickAdd);
 
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  setTheme(isDark ? 'light' : 'dark');
+  applyTheme();
+});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
 window.addEventListener('hashchange', () => {
   closeModal();
   render();
@@ -131,4 +150,5 @@ window.addEventListener('hashchange', () => {
 });
 
 loadState();
+applyTheme();
 render();

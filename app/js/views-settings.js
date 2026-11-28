@@ -5,7 +5,7 @@ import { currencyOptions } from './format.js';
 import { icon, CATEGORY_ICONS } from './icons.js';
 import {
   addCategory, addMember, categoryInUse, deleteCategory, deleteMember, getState,
-  replaceState, resetToSample, setCurrency, setHouseholdName, updateCategory, updateMember,
+  replaceState, resetToSample, setCurrency, setHouseholdName, setTheme, updateCategory, updateMember,
 } from './store.js';
 import { confirmDialog, esc, field, formError, openModal, pageHead, selectInput, textInput, toast } from './ui.js';
 
@@ -142,6 +142,7 @@ export function renderSettings(ctx) {
       <form id="householdForm" class="settings-form">
         ${field('Household name', textInput('householdName', s.householdName, 'autocomplete="off"'))}
         ${field('Display currency', selectInput('currency', currencyOptions().map((c) => ({ value: c.code, label: c.label })), s.currency), 'Changes how amounts are shown. Amounts themselves are not converted.')}
+        ${field('Appearance', selectInput('theme', [{ value: 'system', label: 'Follow device' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }], s.theme ?? 'system'), 'Dark mode is easier on the eyes at night. The moon button in the top bar switches quickly.')}
         <div class="form-actions"><button class="btn btn-primary" type="submit">Save</button></div>
       </form>
       <div class="card-head"><h2>Members</h2><button class="btn btn-ghost btn-small" type="button" data-new-member>+ Add member</button></div>
@@ -170,6 +171,8 @@ export function bindSettings(root, ctx) {
     const name = String(data.get('householdName') ?? '').trim();
     if (name) setHouseholdName(name);
     setCurrency(String(data.get('currency')));
+    setTheme(String(data.get('theme')));
+    ctx.applyTheme?.();
     toast('Settings saved');
     ctx.rerender();
   });
@@ -216,7 +219,7 @@ export function bindSettings(root, ctx) {
   root.querySelector('[data-reset]').addEventListener('click', () => {
     confirmDialog({
       title: 'Reset to the sample household?',
-      message: 'All current transactions, budgets, goals and bills will be replaced by the sample Alvarez household. Export a backup first if you want to keep them.',
+      message: 'All current transactions, budgets, goals and bills will be replaced by the sample Prasetyo household. Export a backup first if you want to keep them.',
       confirmLabel: 'Reset everything',
       onConfirm() {
         resetToSample();

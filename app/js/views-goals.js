@@ -97,6 +97,15 @@ function openContributeForm(ctx, goal) {
   });
 }
 
+function monthlyNeeded(goal) {
+  const remaining = goal.target - goal.saved;
+  if (remaining <= 0) return 0;
+  const now = new Date();
+  const [y, m] = goal.deadline.split('-').map(Number);
+  const months = Math.max(1, (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth()));
+  return Math.ceil(remaining / months);
+}
+
 export function renderGoals(ctx) {
   const { currency } = ctx;
   const goals = getState().goals;
@@ -112,7 +121,7 @@ export function renderGoals(ctx) {
         <span class="goal-ico">${icon(first.icon, 22)}</span>
         <h2>${esc(first.name)}</h2>
         <p class="goal-figs"><strong>${fmtMoney(first.saved, currency)}</strong> saved of ${fmtMoney(first.target, currency)} · ${fmtMoney(first.target - first.saved, currency)} to go</p>
-        <p class="quiet">Target date ${fmtDate(first.deadline)} · each square is 1% of the goal</p>
+        <p class="quiet">Target date ${fmtDate(first.deadline)} · save ${fmtMoney(monthlyNeeded(first), currency)} a month to get there · each square is 1% of the goal</p>
         <div class="goal-actions">
           <button class="btn btn-primary" type="button" data-contribute="${first.id}">Add money</button>
           <button class="btn btn-ghost" type="button" data-edit-goal="${first.id}">${icon('pencil', 14)} Edit</button>
@@ -128,7 +137,7 @@ export function renderGoals(ctx) {
       <div class="goal-card-top">${progressRing(share)}
         <div><h3>${icon(g.icon, 17)} ${esc(g.name)}</h3>
         <p class="goal-figs"><strong>${fmtMoney(g.saved, currency)}</strong> of ${fmtMoney(g.target, currency)}</p>
-        <p class="quiet">${done ? `${icon('check', 13)} Goal reached` : `${fmtMoney(g.target - g.saved, currency)} to go · by ${fmtDate(g.deadline)}`}</p></div>
+        <p class="quiet">${done ? `${icon('check', 13)} Goal reached` : `${fmtMoney(g.target - g.saved, currency)} to go · ${fmtMoney(monthlyNeeded(g), currency)}/month · by ${fmtDate(g.deadline)}`}</p></div>
       </div>
       <div class="goal-actions">
         <button class="btn btn-primary btn-small" type="button" data-contribute="${g.id}" ${done ? 'disabled' : ''}>Add money</button>

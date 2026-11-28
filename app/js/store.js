@@ -17,6 +17,7 @@ export function loadState() {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.version === 1 && Array.isArray(parsed.transactions)) {
         state = parsed;
+        if (!state.theme) state.theme = 'system';
         return state;
       }
     }
@@ -140,6 +141,26 @@ export function upcomingBills(now = new Date()) {
     .map((bill) => ({ bill, status: billStatus(bill, now) }))
     .filter((row) => row.status.state !== 'paid')
     .sort((a, b) => a.bill.dueDay - b.bill.dueDay);
+}
+
+/** Bills that need attention now: overdue, due today, or due within 3 days. */
+export function billReminderCount(now = new Date()) {
+  return upcomingBills(now).filter(({ status }) => {
+    if (status.state === 'overdue' || status.state === 'due') return true;
+    const match = status.label.match(/Due in (\d+) day/);
+    return match !== null && Number(match[1]) <= 3;
+  }).length;
+}
+
+/** Net cashflow per month plus the running balance across the window. */
+export function cashflowSeries(monthKeys) {
+  let running = 0;
+  return monthKeys.map((key) => {
+    const t = monthTotals(key);
+    const net = t.income - t.spending;
+    running += net;
+    return { key, income: t.income, spending: t.spending, net, running };
+  });
 }
 
 // ---------- mutations ----------
@@ -292,5 +313,10 @@ export function setCurrency(code) {
 
 export function setHouseholdName(name) {
   getState().householdName = name;
+  saveState();
+}
+
+export function setTheme(theme) {
+  getState().theme = theme;
   saveState();
 }

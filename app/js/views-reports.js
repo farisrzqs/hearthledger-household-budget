@@ -2,11 +2,11 @@
 // legend), income versus spending across recent months, the biggest single
 // expenses, and the household savings rate.
 
-import { addMonths, fmtDate, fmtMoney, monthLabel, pct } from './format.js';
+import { addMonths, fmtDate, fmtMoney, fmtMoneyShort, monthLabel, pct } from './format.js';
 import { icon } from './icons.js';
-import { categoryById, memberById, monthTotals, spentByCategory, txInMonth } from './store.js';
+import { cashflowSeries, categoryById, memberById, monthTotals, spentByCategory, txInMonth } from './store.js';
 import { emptyState, esc, pageHead } from './ui.js';
-import { donutChart, monthlyBars } from './charts.js';
+import { cashflowChart, donutChart, monthlyBars } from './charts.js';
 
 export function renderReports(ctx) {
   const { monthKey, currency } = ctx;
@@ -33,6 +33,14 @@ export function renderReports(ctx) {
     const t = monthTotals(key);
     months.push({ key, income: t.income, spending: t.spending });
   }
+  const cashflow = cashflowSeries(months.map((m) => m.key));
+  const cashflowRows = cashflow.map((m) => `<tr${m.key === monthKey ? ' class="now"' : ''}>
+      <td>${monthLabel(m.key)}</td>
+      <td class="amt-in">${fmtMoney(m.income, currency)}</td>
+      <td class="amt-out">${fmtMoney(m.spending, currency)}</td>
+      <td class="${m.net < 0 ? 'amt-out' : 'amt-in'}">${m.net < 0 ? '−' : '+'}${fmtMoney(Math.abs(m.net), currency)}</td>
+      <td>${fmtMoney(m.running, currency)}</td>
+    </tr>`).join('');
 
   const topExpenses = txInMonth(monthKey)
     .filter((t) => t.kind === 'expense')
@@ -48,7 +56,7 @@ export function renderReports(ctx) {
   <div class="grid-2">
     <section class="card">
       <div class="card-head"><h2>Spending by category</h2></div>
-      ${donutRows.length ? `<div class="donut-wrap">${donutChart(donutRows, { centerValue: fmtMoney(totalSpent, currency).replace(/\.00$/, ''), centerLabel: 'spent' })}<ul class="legend">${legend}</ul></div>` : emptyState('Nothing to chart yet', 'Add expenses this month and the breakdown appears here.')}
+      ${donutRows.length ? `<div class="donut-wrap">${donutChart(donutRows, { centerValue: fmtMoneyShort(totalSpent, currency), centerLabel: 'spent' })}<ul class="legend">${legend}</ul></div>` : emptyState('Nothing to chart yet', 'Add expenses this month and the breakdown appears here.')}
     </section>
     <section class="card">
       <div class="card-head"><h2>Income vs spending</h2></div>
@@ -61,6 +69,15 @@ export function renderReports(ctx) {
       </div>
     </section>
   </div>
+  <section class="card">
+    <div class="card-head"><h2>Monthly cashflow</h2></div>
+    ${cashflowChart(cashflow, currency)}
+    <p class="chart-legend"><span class="chip-dot" style="background:#1E7A4C"></span> Net positive <span class="chip-dot" style="background:#B3261E"></span> Net negative <span class="chip-dot" style="background:#B45309"></span> Running balance</p>
+    <div class="table-scroll"><table class="cashflow-table">
+      <thead><tr><th>Month</th><th>Money in</th><th>Money out</th><th>Net</th><th>Balance</th></tr></thead>
+      <tbody>${cashflowRows}</tbody>
+    </table></div>
+  </section>
   <section class="card">
     <div class="card-head"><h2>Biggest expenses</h2><a class="card-link" href="#/transactions">All transactions ${icon('chevR', 14)}</a></div>
     ${topExpenses.length ? topExpenses.map((t) => {

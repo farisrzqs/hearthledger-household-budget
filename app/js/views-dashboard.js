@@ -1,9 +1,9 @@
 // Dashboard page: this month at a glance — money in, money out, what is
 // left, budget health, upcoming bills, savings goals and recent activity.
 
-import { fmtDate, fmtMoney, fmtMoneyShort, monthLabel, pct } from './format.js';
+import { addMonths, fmtDate, fmtMoney, fmtMoneyShort, monthLabel, pct } from './format.js';
 import { icon } from './icons.js';
-import { budgetRows, categoryById, getState, memberById, monthTotals, txInMonth, upcomingBills } from './store.js';
+import { billReminderCount, budgetRows, categoryById, getState, memberById, monthTotals, txInMonth, upcomingBills } from './store.js';
 import { categoryChip, emptyState, esc, pageHead, progressBar } from './ui.js';
 import { progressRing } from './charts.js';
 
@@ -16,6 +16,13 @@ export function renderDashboard(ctx) {
   const recent = txInMonth(monthKey).slice(0, 6);
   const spentShare = pct(totals.spending, totals.income);
   const leftTone = totals.left < 0 ? 'danger' : spentShare >= 90 ? 'warn' : 'ok';
+  const prevTotals = monthTotals(addMonths(monthKey, -1));
+  const spendDelta = prevTotals.spending ? Math.round(((totals.spending - prevTotals.spending) / prevTotals.spending) * 100) : 0;
+  const reminders = billReminderCount();
+  const overdue = bills.filter((r) => r.status.state === 'overdue');
+  const alertStrip = reminders
+    ? `<a class="alert-strip" href="#/bills">${icon('bell', 18)}<span><strong>${reminders} bill${reminders === 1 ? '' : 's'} need${reminders === 1 ? 's' : ''} attention</strong>${overdue.length ? ` — ${esc(overdue[0].bill.name)} is ${esc(overdue[0].status.label.toLowerCase())}` : ' — due within the next few days'}</span><span class="alert-link">Review bills ${icon('chevR', 14)}</span></a>`
+    : '';
 
   const budgetList = rows.length
     ? rows.map((r) => {
@@ -59,12 +66,12 @@ export function renderDashboard(ctx) {
 
   return `
   ${pageHead(monthLabel(monthKey), `${getState().householdName} · money in, money out, what is left`, '<button class="btn btn-primary" type="button" data-add-tx>+ Add transaction</button>')}
-
+  ${alertStrip}
   <section class="hero card tone-${leftTone}">
     <div class="hero-main">
       <span class="hero-label">${totals.left < 0 ? 'Overdrawn this month' : 'Left to spend this month'}</span>
       <span class="hero-value">${fmtMoney(totals.left, currency)}</span>
-      <span class="hero-sub">${spentShare}% of income spent · ${fmtMoney(totals.spending, currency)} of ${fmtMoney(totals.income, currency)}</span>
+      <span class="hero-sub">${spentShare}% of income spent · ${fmtMoney(totals.spending, currency)} of ${fmtMoney(totals.income, currency)}${prevTotals.spending ? ` · spending ${spendDelta > 0 ? `up ${spendDelta}%` : spendDelta < 0 ? `down ${Math.abs(spendDelta)}%` : 'flat'} vs last month` : ''}</span>
       ${progressBar(spentShare, leftTone)}
     </div>
     <div class="hero-stats">
